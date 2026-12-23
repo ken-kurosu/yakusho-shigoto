@@ -1,0 +1,7 @@
+.env
+.env.*
+data/
+.shots/
+__pycache__/
+*.py[cod]
+.DS_Store

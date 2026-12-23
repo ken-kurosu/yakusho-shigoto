@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>役所の仕事さがし</title>
+<style>
+:root{--ink:#192125;--sub:#56616a;--rule:#dde2e4;--red:#c53916;--accent:#fa4818;--soft:#f6f8f8;--font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",Meiryo,sans-serif}
+*{box-sizing:border-box}
+html{color:var(--ink);background:#fff;font:15px/1.65 var(--font);font-feature-settings:"palt";letter-spacing:.02em}
+body,h1,h2,h3,p,blockquote,dl,dd{margin:0}
+main,header,footer{width:min(1280px,91%);margin:auto}
+header,.row,.brand,.examples,.toolbar,.options,.download,.topline,.stats,.legend,footer{display:flex;align-items:center;gap:12px}
+header,footer,.topline,.toolbar,.stats{justify-content:space-between}
+header{height:76px}
+.brand{gap:11px}
+h1{font-size:23px;letter-spacing:.04em}
+h2{font-size:20px;letter-spacing:.04em}
+h3{font-size:19px;line-height:1.5}
+input,button,textarea,select{font:inherit;color:inherit;letter-spacing:inherit}
+button,select,summary,input[type=checkbox]{cursor:pointer}
+button,select{border:1px solid var(--rule);border-radius:6px;background:#fff;padding:6px 12px;font-weight:500}
+button:hover:not(:disabled),select:hover:not(:disabled){background:#f1f4f5;border-color:#afb9bd}
+:focus-visible{outline:3px solid #34495e;outline-offset:3px}
+button:disabled,select:disabled{cursor:default;color:#67717a;background:#f6f7f7}
+a{color:inherit;text-underline-offset:3px}
+small,.small,.meta,.legend,footer{font-size:13px;color:var(--sub)}
+[hidden]{display:none!important}
+svg{vertical-align:middle;flex-shrink:0}
+.logo{width:31px}
+.date{font-variant-numeric:tabular-nums}
+#refresh{padding:3px 6px;border:none;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.demo{border:1px solid #9aa5aa;padding:3px 9px;border-radius:4px;font-weight:600;font-size:12px}
+form{padding:10px 0 23px;border-bottom:1px solid var(--rule)}
+.topline{flex-wrap:wrap;margin-bottom:10px;gap:8px}
+.topline>label{font-size:17px;font-weight:650}
+.examples{gap:6px;font-size:13px}
+.examples button{font-size:13px;padding:3px 11px;background:var(--soft);border:1px solid transparent}
+.examples button[aria-pressed=true]{border-color:var(--ink);background:#fff}
+.query{display:flex;gap:12px}
+textarea{flex:1;width:100%;height:75px;resize:vertical;min-height:74px;padding:12px 16px;font-size:17px;line-height:1.62;border-radius:8px;border:1px solid #aab4ba;background:white}
+textarea::placeholder{color:#69747c}
+#go{display:flex;gap:11px;width:176px;white-space:nowrap;font-size:20px;font-weight:650;align-items:center;justify-content:center;background:var(--ink);border:0;color:white;border-radius:8px}
+#go:hover:not(:disabled){background:#36434b}
+#go:disabled{background:#555f64}
+.options{margin-top:13px;font-size:13px;gap:19px;flex-wrap:wrap}
+.options label{display:flex;align-items:center;gap:7px}
+.options select{padding:4px 7px}
+input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--ink)}
+#privacy{margin-left:auto;font-size:13px}
+.workspace{display:grid;grid-template-columns:56% 44%;align-items:start}
+.mapPanel{position:sticky;top:0;padding:26px 29px 18px 0;min-width:0}
+.scene{position:relative;isolation:isolate}
+canvas{display:block;width:100%;aspect-ratio:640/488}
+.numbers{position:absolute;top:2%;left:0;pointer-events:none}
+.phase{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px;color:var(--sub)}
+.phase:before{content:"";width:8px;height:8px;border-radius:50%;background:#8d989e}
+.running .phase:before{background:var(--accent);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 5px #fa481828}}
+.count{display:flex;gap:10px;align-items:baseline;line-height:1.25;margin:6px 0;font-size:18px;font-weight:600}
+#read{font:600 clamp(58px,5.5vw,82px)/1.16 "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.012em;font-feature-settings:normal}
+#counterNote{font-size:14px;color:var(--sub)}
+progress{display:block;width:100%;height:3px;accent-color:var(--ink);appearance:none;border:0;margin-top:14px}
+progress::-webkit-progress-bar{background:#e8ecee}progress::-webkit-progress-value{background:var(--ink)}
+.match{color:var(--red)}
+#spot{position:absolute;right:2%;bottom:22%;font-size:14px;line-height:1.5;text-align:right;color:var(--red);pointer-events:none}
+#spot strong{font-size:29px;letter-spacing:-.025em}
+.legend{gap:18px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{display:inline-block;height:8px;width:8px;background:#b5bfc3;border-radius:50%}
+.dot.read{background:#34444d}
+.dot.hit{background:var(--accent);box-shadow:0 0 0 4px #ff4b151f}
+.stats{padding:16px 0 0;border-top:1px solid var(--rule)}
+#cost{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;margin:12px 0 0}
+.results{border-left:1px solid var(--rule);padding:24px 0 22px 28px;min-height:530px;min-width:0}
+.toolbar{gap:4px}
+#total{font-size:17px;margin-left:9px}
+.download{gap:6px;font-size:13px;padding:5px 10px}
+.filters{margin:14px 0 4px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}
+.filters select,.filters input{width:100%;min-width:0;padding:7px 9px;border:1px solid #c8ced1;border-radius:5px;background:#fff}
+.filters select:first-child{grid-column:1/-1;font-weight:600}
+.filterRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between;margin:9px 0 0;font-size:13px;color:var(--sub)}
+#sort{border:none;padding:5px 0;color:var(--ink)}
+#empty{margin:11% auto 0;width:90%;text-align:center;color:var(--sub);font-size:14px}
+#empty h3{color:var(--ink);margin:12px 0 7px;font-size:18px}
+#empty svg{width:110px;height:95px}
+#emptyText{white-space:pre-line}
+#recent{padding:20px 0 0;margin-top:16px;border-top:1px solid var(--rule)}
+#recent i{flex:0 0 7px;height:7px;margin-left:6px}#recent div{display:flex;gap:12px;align-items:center;overflow:hidden;font-size:14px;padding:6px 0;color:var(--sub)}
+#recent span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#recent b{white-space:nowrap;font-size:12px}
+#list{max-height:max(445px,calc(100vh - 388px));overflow:auto;scrollbar-width:thin;padding-right:8px;scroll-padding:4px}
+.section{font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px;padding:16px 0 9px;background:#fff}
+.section:before{content:"";width:8px;height:8px;background:var(--accent);border-radius:50%;box-shadow:0 0 0 4px #ff4b151f;margin-left:4px}
+.section.weak:before{background:#fff;border:1px solid var(--red);box-shadow:none}
+article,.fold{padding:17px 0 21px;border-top:1px solid #bfc9cc;overflow-wrap:anywhere}
+article .head{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;margin-bottom:10px;justify-content:space-between;font-size:14px;font-weight:650}
+.status{background:#eef1f2;padding:4px 9px;border-radius:4px;font-size:13px}
+article h3{margin:4px 0 6px;letter-spacing:.01em}
+article .meta{margin-bottom:10px}
+article p{font-size:14px}
+article .why{margin-top:13px;font-weight:600}
+blockquote{font-size:14px;border-left:3px solid #b7c2c7;background:var(--soft);padding:10px 13px;margin:9px 0 13px;white-space:pre-line}
+dl{font-size:14px;display:grid;grid-template-columns:6em 1fr;gap:6px 9px;margin:13px 0}
+dt{color:var(--sub)}
+dd{min-width:0}
+.warn{font-size:12px;font-weight:700;display:inline-block;border:1px solid currentColor;padding:0 5px;margin-right:5px}
+details{font-size:14px}
+summary{font-weight:600}
+details blockquote{font-size:13px}
+.original{font-size:12px;color:var(--sub);margin:12px 0}
+article a{font-size:14px;font-weight:bold}
+.copy{margin-left:8px;font-size:12px;padding:4px 10px;border:1px solid #b7c2c7;background:#fff;border-radius:4px;cursor:pointer}
+.fold{padding:12px 0}
+.fold article{border:none;padding-bottom:0}
+.fold>summary{font-size:14px}
+#alert{background:#f5f6f6;padding:10px 14px;font-size:14px}
+footer{border-top:1px solid var(--rule);padding:16px 0 30px;align-items:start}
+#own{width:min(1280px,91%);margin:0 auto 18px;font-size:14px;background:var(--soft);padding:12px 16px}
+#bridge{position:fixed;inset:0;pointer-events:none;z-index:4}
+.traveler{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;box-shadow:0 0 15px #ff561e;background:var(--accent)}
+@media(max-width:1100px){
+.workspace{grid-template-columns:52% 48%}.results{padding-left:20px}.mapPanel{padding-right:20px}
+.count{font-size:15px}#read{font-size:50px}.options{gap:10px}#privacy{margin:0}.legend{gap:10px}.stats{align-items:start;flex-wrap:wrap}
+}
+@media(max-width:820px){
+main,header,footer{width:92%}header{height:64px;gap:5px}.brand{gap:6px}.logo{width:24px}h1{font-size:19px}
+.workspace{display:block}.mapPanel{position:relative;padding:14px 0}.results{padding:14px 0;min-height:0;border-left:none;border-top:1px solid var(--rule)}
+#empty{margin:20px auto 40px}#list{max-height:none;padding:0}.options{gap:9px 14px}.stats{padding-top:10px}
+footer{display:block;font-size:12px}footer p{margin:8px 0}
+}
+@media(max-width:600px){
+header{height:auto;padding:14px 0;flex-wrap:wrap}header .row{gap:6px}.date{font-size:11px}.demo{font-size:11px;padding:2px 6px}
+body.demoMode .date{display:none}.topline{margin-bottom:7px}.topline>label{font-size:15px}
+.examples{gap:5px;flex-wrap:wrap}.examples button{font-size:12px;padding:3px 9px}
+form{padding:2px 0 14px}.query{display:grid;grid-template-columns:1fr;gap:10px}textarea{height:99px;font-size:16px;line-height:1.6;padding:9px 11px}
+#go{width:100%;height:48px;font-size:18px}.options{font-size:12px;gap:9px;margin-top:10px}
+.options label{gap:4px;min-width:0}.options label:nth-child(2){flex:1}.options select{max-width:104px;min-width:0;padding:4px 3px}
+.options label:nth-child(2) select{flex:1;max-width:none}#privacy{font-size:12px}
+#read{font-size:clamp(36px,10.5vw,49px)}.count{font-size:13px;gap:4px;margin:3px 0}.phase,#counterNote,#spot,.legend,#cost,.stats small{font-size:11px}.phase{gap:6px}
+progress{margin-top:6px}#spot strong{font-size:20px}.scene{margin:5px 0}.legend{gap:13px}h2{font-size:18px}.filters{margin:10px 0 0}
+.filters input{font-size:16px}#empty{font-size:13px}.results{padding-top:13px}.filters select{padding:7px 5px}article h3{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+<header>
+ <div class="brand"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><circle cx="5" cy="27" r="3.5"/><circle cx="5" cy="16" r="3.5"/><circle cx="16" cy="27" r="3.5"/><circle cx="16" cy="16" r="3.5"/><circle cx="27" cy="16" r="3.5"/><circle cx="16" cy="5" r="3.5"/><circle cx="27" cy="5" r="4.6" fill="#fa4818"/></svg><h1>役所の仕事さがし</h1></div>
+ <div class="row"><span id="demo" class="demo" hidden>見本（保存した結果）</span><span class="date small" id="date"></span><button id="refresh" hidden>更新</button></div>
+</header>
+<main>
+ <form id="form">
+  <div class="topline"><label for="company">どんな仕事ができますか？</label>
+   <div class="examples" id="examples"><span class="small">例文</span><button type="button" data-key="video">動画制作</button><button type="button" data-key="clean">清掃</button><button type="button" data-key="event">イベント</button><button type="button" data-key="design">デザイン</button></div>
+  </div>
+  <div class="query">
+   <textarea id="company" required maxlength="500" aria-describedby="privacy" placeholder="例　社員8名の動画制作会社。採用動画の撮影・編集、YouTube運用、ライブ配信ができます。"></textarea>
+   <button type="submit" id="go" disabled><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg><span>さがす</span></button>
+  </div>
+  <div class="options">
+   <label>所在地<select id="location"><option value="">指定なし</option></select></label>
+   <label>入札資格<select id="license"><option value="">なし・分からない</option><option>全省庁統一資格 A</option><option>全省庁統一資格 B</option><option>全省庁統一資格 C</option><option>全省庁統一資格 D</option><option>所在地の自治体の登録あり</option></select></label>
+   <label><input type="checkbox" id="construction">工事も含める</label>
+   <small id="privacy">入力内容はGeminiに送られます。社外秘は書かないでください。</small>
+  </div>
+ </form>
+ <div id="alert" role="alert" hidden></div>
+ <div class="workspace">
+  <section class="mapPanel" aria-label="全国の公告の判定状況">
+   <div class="scene">
+    <canvas id="map" aria-label="日本地図。1つの点が1件の公告を表します。" role="img"></canvas>
+    <div class="numbers">
+     <div class="phase" id="phase" role="status">全国の公告を取得中</div>
+     <div class="count"><span id="read">—</span><span id="unit">件</span></div>
+     <div id="counterNote">47都道府県 · 直近14日間</div>
+     <progress hidden id="progress" aria-label="判定の進み具合" value="0" max="1"></progress>
+    </div>
+    <div id="spot" hidden><span id="spotName">候補</span><br><strong id="spotN">0</strong> 件</div>
+   </div>
+   <div class="stats"><div class="legend"><span><i class="dot"></i>未読</span><span><i class="dot read"></i>判定中</span><span><i class="dot hit"></i>候補</span></div><small id="mapCaption">1点につき公告1件</small></div>
+   <p id="cost" hidden></p>
+  </section>
+  <section class="results" aria-labelledby="resultsTitle">
+   <div class="toolbar"><h2 id="resultsTitle">見つかった仕事<span id="total" class="match"></span></h2>
+    <button id="csv" class="download" disabled><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M10 1v11m-5-5 5 5 5-5M2 12v5h16v-5"/></svg>CSVで保存</button>
+   </div>
+   <div id="filterBox" hidden>
+    <div class="filters">
+     <select id="status" aria-label="応募条件"><option value="">すべての応募条件</option></select>
+     <select id="pref" aria-label="発注者の都道府県"><option value="">全国</option></select>
+     <input id="qual" type="search" aria-label="資格・等級で絞り込む" placeholder="資格・等級で絞る">
+    </div>
+    <div class="filterRow"><span id="resultsCount" role="status"></span><select id="sort" aria-label="並べ替え"><option value="score">合う順</option><option value="date">締切が近い順</option></select></div>
+   </div>
+   <div id="empty">
+    <svg viewBox="0 0 110 95" fill="none" stroke="#73828b" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+     <path d="M26 13h54v62H26z" stroke="#c5cdd1" fill="#f4f6f7" transform="rotate(-12 53 44)"/>
+     <path d="M33 10h40l12 12v62H33Z" fill="#fff"/><path d="M73 10v13h12M44 32h30M44 41h30M44 50h19"/>
+     <circle cx="74" cy="65" r="15" stroke="#27343a" stroke-width="2.4" fill="white"/><path d="m85 76 12 12" stroke="#27343a" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <h3 id="emptyTitle">応募条件まで、原文で確認。</h3>
+    <p id="emptyText">会社の得意な仕事を入力すると、全国の公告から<br>近い仕事を選び、締切と必要な資格を整理します。</p>
+   </div>
+   <div id="recent" hidden></div>
+   <div id="list"></div>
+  </section>
+ </div>
+</main>
+<p id="own" hidden>これは見本です。ご自身の会社で探すには、無料公開しているプログラムをパソコンで動かします。<a href="https://github.com/ken-kurosu/yakusho-shigoto">使い方を見る ↗</a></p>
+<footer><a href="https://www.kkj.go.jp/s/" target="_blank" rel="noopener noreferrer">官公需情報ポータルサイトの検索APIを利用しています</a><p>AIの判定には誤りがあります。応募前に必ず公告原文をご確認ください。</p></footer>
+<div id="bridge" aria-hidden="true"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('ja-JP'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const pref=['','北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県','茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県','新潟県','富山県','石川県','福井県','山梨県','長野県','岐阜県','静岡県','愛知県','三重県','滋賀県','京都府','大阪府','兵庫県','奈良県','和歌山県','鳥取県','島根県','岡山県','広島県','山口県','徳島県','香川県','愛媛県','高知県','福岡県','佐賀県','長崎県','熊本県','大分県','宮崎県','鹿児島県','沖縄県'];
+const statuses={free:'資格なしでも出せそう',register:'資格の登録が必要',mismatch:'条件が合わない',unknown:'公告だけでは不明'};
+const canvas=$('map'),ctx=canvas.getContext('2d'),W=640,H=488;
+// Hand-drawn coastlines and prefecture anchors in drawing coordinates.
+const islands=[
+ [[1],'M478 12 L497 27 512 47 546 64 561 63 583 43 578 68 586 78 608 74 590 88 554 95 532 106 514 130 480 108 462 104 447 113 437 109 429 116 450 132 428 145 421 131 402 122 408 106 425 100 431 91 420 80 430 73 449 80 468 73 474 57 469 35 Z'],
+ [[2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35],
+ 'M421 160 L427 153 434 173 442 175 452 160 437 155 459 151 464 177 478 182 486 207 480 222 472 225 481 229 469 237 472 248 464 249 462 260 451 252 444 258 447 269 450 287 447 305 458 331 443 337 439 357 418 369 421 353 432 343 417 336 411 350 402 358 396 350 381 348 380 366 370 379 365 360 369 349 354 360 347 378 322 376 308 384 319 367 302 371 297 361 282 369 291 386 273 400 265 419 246 410 239 389 250 374 239 371 229 377 214 365 199 373 185 370 170 381 151 372 136 388 122 382 113 390 90 384 86 370 100 374 117 355 140 347 159 331 181 335 203 327 221 331 236 325 241 315 254 328 273 321 285 298 297 277 297 259 321 250 318 261 305 269 309 281 325 286 339 278 355 277 373 256 383 239 396 232 402 204 397 194 405 193 410 178 405 171 418 168 Z M362 225 L369 214 367 233 358 239 Z M227 379 L236 376 225 392 219 393 Z'],
+ [[36,37,38,39],'M117 418 L135 410 147 392 154 400 172 398 194 385 219 394 214 405 199 410 192 429 179 415 164 418 145 443 132 434 139 419 Z'],
+ [[40,41,42,43,44,45,46],'M28 389 L48 394 62 381 76 378 82 388 96 389 105 399 93 405 110 410 112 424 101 431 90 461 74 476 67 449 58 453 63 470 46 461 48 444 55 430 64 418 56 409 45 421 33 422 40 407 27 405 Z M38 425 L49 422 45 437 34 438 Z M17 379 L25 375 17 390 12 386 Z M7 414 L15 410 13 422 6 425 Z'],
+ [[47],'M576 437 L595 417 605 418 613 403 624 406 619 419 608 421 601 432 587 433 582 447 575 445 Z M542 454 L550 448 557 455 546 461 Z M513 467 L523 460 532 465 519 473 Z']
+];
+const centers=[null,[498,76],[441,177],[460,208],[444,247],[420,204],[416,244],[428,282],[437,310],[413,299],[386,303],[396,322],[437,342],[401,337],[389,350],[375,265],[327,297],[304,280],[282,321],[370,336],[357,308],[323,321],[347,363],[308,354],[282,385],[276,346],[254,342],[248,366],[223,347],[263,377],[254,400],[199,343],[151,347],[190,357],[148,363],[113,370],[202,404],[185,397],[149,409],[164,420],[73,391],[55,398],[36,400],[73,421],[94,406],[92,444],[61,454],[594,434]];
+const raster=document.createElement('canvas');
+raster.width=W;raster.height=H;
+const off=raster.getContext('2d',{willReadFrequently:true});
+function zone(x,y){
+ if(y<278&&x>387)return 0; // Tohoku
+ if(x>375&&y>277)return 1; // Kanto
+ if(x>284)return 2;
+ if(x>214)return 3;
+ return 4;
+}
+const honshu=[[2,3,4,5,6,7],[8,9,10,11,12,13,14],[15,16,17,18,19,20,21,22,23,24],[25,26,27,28,29,30],[31,32,33,34,35]];
+
+let points=[],hits=new Set(),frame=0,hover=-1;
+// Generate an exact number of staggered dots per island. Compress spacing in dense areas.
+function layout(prefs){
+ const result=Array(prefs.length),byPref=pref.map(()=>[]);
+ prefs.forEach((p,i)=>byPref[p].push(i));
+ for(const [all,shape] of islands){
+  off.clearRect(0,0,W,H);off.fill(new Path2D(shape));
+  const mask=off.getImageData(0,0,W,H).data;
+  const zones=all[0]===2?honshu:[all];
+  for(const [index,ids] of zones.entries()){
+  const regions=ids.map(id=>({id,x:centers[id][0],y:centers[id][1],slots:byPref[id].slice()}));
+  const n=regions.reduce((s,r)=>s+r.slots.length,0);if(!n)continue;
+  const sample=(step)=>{
+   const dots=[];
+   for(let j=0;j*step*.866<H;j++){
+    const y=(j+.5)*step*.866;
+    for(let x=(j%2?.75:.25)*step;x<W;x+=step)
+     if(mask[((y|0)*W+(x|0))*4+3]>110&&(zones.length===1||index===zone(x,y)))
+      dots.push({x,y,r:Math.min(step*.36,3.5)});
+   }return dots;
+  };
+  let lo=.8,hi=28,dots=[];
+  for(let i=0;i<13;i++){
+   const step=(lo+hi)/2, trial=sample(step);
+   if(trial.length>=n){lo=step;dots=trial}else hi=step;
+  }
+  if(!dots.length)dots=sample(lo);
+  dots=dots.filter((p,i)=>Math.floor(i*n/dots.length)!==Math.floor((i+1)*n/dots.length));
+  // Split the island recursively by geographic axis, preserving each group's true count.
+  function place(group,subset){
+   if(!subset.length)return;
+   if(group.length===1){
+    const region=group[0];
+    subset.forEach((pt,i)=>result[region.slots[i]]={...pt,pref:region.id,t:0});
+    return;
+   }
+   const range=k=>Math.max(...group.map(r=>r[k]))-Math.min(...group.map(r=>r[k]));
+   const axis=range('x')>range('y')?'x':'y';
+   group.sort((a,b)=>a[axis]-b[axis]);subset.sort((a,b)=>a[axis]-b[axis]);
+   const mid=Math.floor(group.length/2),a=group.slice(0,mid),size=a.reduce((s,r)=>s+r.slots.length,0);
+   place(a,subset.slice(0,size));place(group.slice(mid),subset.slice(size));
+  }
+  place(regions.filter(r=>r.slots.length),dots);
+  }
+ }
+ return result;
+}
+function dot(x,y,r,color){
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+}
+function draw(now){
+ frame=0;ctx.clearRect(0,0,W,H);
+ const quiet=reduce.matches;
+ let moving=false;
+ const groups=[[],[],[]];
+ for(const p of points){
+  if(!p)continue;
+  const t=p.t?now-p.t:Infinity;
+  if(!p.t)groups[0].push(p);
+  else if(t<550&&!quiet){
+   moving=true;
+   let v=Math.max(0,t/550);
+   groups[2].push({x:p.x,y:p.y-6*Math.sin(v*Math.PI)+v*2,r:p.r*(.75+Math.sin(v*Math.PI)*.85)});
+  }else groups[1].push(p);
+ }
+ ['#b8c2c8','#e0e5e7','#354650'].forEach((color,k)=>{
+  ctx.beginPath();
+  for(const p of groups[k]){
+   const r=p.r*(k===1?.84:1);
+   ctx.moveTo(p.x+r,p.y);ctx.arc(p.x,p.y,r,0,Math.PI*2);
+  }
+  ctx.fillStyle=color;ctx.fill();
+ });
+ ctx.strokeStyle='#c4ccd0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(488,468);ctx.lineTo(546,394);ctx.lineTo(626,394);ctx.stroke();
+ for(const i of hits){
+  const p=points[i];if(!p)continue;
+  const t=now-p.t,focus=i===hover;
+  if(t<1150&&!quiet){
+   moving=true;
+   ctx.strokeStyle='rgba(245,72,20,'+Math.max(0,.85-t/1350)+')';
+   ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(p.x,p.y,6+Math.max(0,t)/35,0,Math.PI*2);ctx.stroke();
+  }
+  const r=focus?10:5;
+  dot(p.x,p.y,r*2.6,'#ff48131a');dot(p.x,p.y,r*1.65,'#ff481337');
+  dot(p.x,p.y,r+1.2,'white');dot(p.x,p.y,r,'#f3440d');
+ }
+ if(moving)requestDraw();
+}
+function requestDraw(){if(!frame)frame=requestAnimationFrame(draw)}
+function sizeMap(){
+ const ratio=Math.min(3,window.devicePixelRatio||1)*Math.max(1,canvas.clientWidth/W);
+ canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);
+ ctx.setTransform(ratio,0,0,ratio,0,0);requestDraw();
+}
+new ResizeObserver(sizeMap).observe(canvas);sizeMap();
+function fly(i,target){
+ if(reduce.matches||!points[i])return;
+ const rect=canvas.getBoundingClientRect(),to=target.getBoundingClientRect();
+ if(to.top>innerHeight||to.bottom<0)return;
+ const x=rect.left+points[i].x/W*rect.width,y=rect.top+points[i].y/H*rect.height;
+ const d=document.createElement('div');d.className='traveler';$('bridge').append(d);
+ const dx=to.left+10-x,dy=to.top+13-y;
+ d.style.left=x+'px';d.style.top=y+'px';
+ const a=d.animate([{transform:'translate(0,0)'},{transform:'translate('+dx*.5+'px,'+(dy*.5-46)+'px) scale(.8)'},{transform:'translate('+dx+'px,'+dy+'px) scale(.5)'}],{duration:520,easing:'ease-in-out'});
+ a.onfinish=()=>d.remove();
+ target.animate([{opacity:.1,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:450,delay:350,fill:'backwards'});
+}
+let config,example='event',cards=[],visible=[],day='',read=0,working=false,signature='',stage='idle',lastRecent=0;
+const txt=(id,text)=>$(id).textContent=text;
+function elem(tag,text,cls){
+ const el=document.createElement(tag);
+ if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;
+}
+function note(message=''){$('alert').hidden=!message;txt('alert',message)}
+function dayDiff(c){return Math.round((Date.parse(c.deadline)-Date.parse(day))/86400000)}
+function countdown(c){
+ if(!c.deadline)return '締切未確認';
+ const n=dayDiff(c);return n===0?'本日締切':n<0?'期限経過':'あと'+n+'日';
+}
+function checkedLink(url){
+ try{const u=new URL(url);return ['http:','https:'].includes(u.protocol)&&!u.username?u.href:''}catch{return ''}
+}
+function renderCard(c){
+ const el=elem('article');el.dataset.id=c.id;
+ const head=elem('div',null,'head');
+ head.append(elem('span',statuses[c.status],'status'),elem('span',countdown(c),c.deadline?'match':'small'));
+ if(c.warnings.length)head.append(elem('span','要確認','warn'));
+ if(c.record)head.append(elem('span','登録以外の条件あり','warn'));
+ if(c.titleOnly)head.append(elem('span','件名だけで判定','warn'));
+ el.append(head,elem('h3',c.title),elem('p',pref[c.pref]+'　／　'+c.org,'meta'),elem('p',c.work));
+ el.append(elem('p',c.why,'why'),elem('blockquote',c.quote?'「'+c.quote+'」':'公告の本文に、応募資格の記載が見つかりません。'));
+ const dl=elem('dl');
+ for(const [label,value,key] of [
+  ['応募資格',c.qualification,'qualification'],['締切',c.deadline?c.deadline.replaceAll('-','/')+'　'+c.kind:c.kind,'deadline'],
+  ['向く理由',c.reason],['予算',c.budget,'budget'],['対象地域',c.area],['注意点',c.caution]
+ ]){
+  const dd=elem('dd');
+  if(c.warnings.includes(key))dd.append(elem('b','要確認','warn'));
+  dd.append(document.createTextNode(value==='公告に記載なし'&&c.warnings.includes(key)?'根拠を確認できません':value));
+  dl.append(elem('dt',label),dd);
+ }
+ el.append(dl);
+ if(c.dateQuote||c.budgetQuote||c.record){
+  const more=elem('details');more.append(elem('summary','締切・予算・登録以外の条件の原文を見る'));
+  for(const quote of [c.dateQuote,c.budgetQuote,c.record])if(quote)more.append(elem('blockquote',quote));
+  el.append(more);
+ }
+ el.append(elem('p','元の件名　'+c.original,'original'));
+ const url=checkedLink(c.url);
+ const portal=url.startsWith('https://www.p-portal.go.jp/')&&c.number;
+ if(url){
+  const a=elem('a',portal?'調達ポータルを開く ↗':'公告原文を開く ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';el.append(a);
+ }else el.append(elem('small','公告リンクなし'));
+ if(portal){
+  const line=elem('p','案件番号 '+c.number+' を「調達案件番号」に入れて検索します。','original'),b=elem('button','番号をコピー','copy');
+  b.type='button';b.onclick=async()=>{try{await navigator.clipboard.writeText(c.number);b.textContent='コピーしました'}catch{b.textContent='選択してコピーしてください'}};
+  line.append(b);el.append(line);
+ }
+ let wrapper=el;
+ if(c.status==='mismatch'){
+  wrapper=elem('details',null,'fold');wrapper.append(elem('summary','条件が合わない　'+c.title),el);
+ }
+ for(const type of ['mouseenter','focusin','mouseleave','focusout'])wrapper.addEventListener(type,()=>{hover=['mouseenter','focusin'].includes(type)?c.id:-1;requestDraw()});
+ return wrapper;
+}
+function render(newId){
+ const input=$('qual').value.normalize('NFKC').trim().toLowerCase(),filter=$('status').value;
+ visible=cards.filter(c=>(!filter||c.status===filter)&&(!$('pref').value||+$('pref').value===c.pref)&&c.qualification.normalize('NFKC').toLowerCase().includes(input));
+ const list=$('list'),open=[...list.querySelectorAll('details.fold[open] article')].map(el=>el.dataset.id);
+ list.replaceChildren();
+ visible.sort((a,b)=>(a.score<.5)-(b.score<.5)||($('sort').value==='date'?(a.deadline||'9999').localeCompare(b.deadline||'9999'):0)||b.score-a.score);
+ for(const weak of [false,true]){
+  const group=visible.filter(c=>(c.score<.5)===weak);if(!group.length)continue;
+  list.append(elem('div',(weak?'可能性あり':'業務が近い')+'　'+group.length+'件','section'+(weak?' weak':'')));
+  for(const c of group){
+   const card=renderCard(c);if(open.includes(String(c.id)))card.open=true;
+   list.append(card);if(c.id===newId)fly(c.id,card);
+  }
+ }
+ for(const opt of $('status').options)opt.text=opt.value?statuses[opt.value]+'　'+cards.filter(c=>c.status===opt.value).length+'件':'すべての応募条件';
+ txt('total',cards.length+'件');txt('resultsCount',visible.length+'件を表示');
+ $('csv').disabled=!visible.length;$('filterBox').hidden=!cards.length;
+ $('empty').hidden=!!visible.length;
+ if(cards.length&&!visible.length)empty('該当する仕事がありません','絞り込み条件を変更してください。');
+}
+function empty(title,message){$('empty').hidden=false;txt('emptyTitle',title);txt('emptyText',message)}
+function setWorking(flag){
+ working=flag;
+ $('go').disabled=flag||!config.ready;
+ for(const b of document.querySelectorAll('.examples button'))b.disabled=flag;
+ for(const id of ['license','location','construction'])$(id).disabled=config.demo||flag;
+ $('company').readOnly=flag||config.demo;$('refresh').disabled=flag;
+ $('go').querySelector('span').textContent=flag&&stage!=='idle'?'検索中':'さがす';
+ document.body.classList.toggle('running',flag);
+}
+function reset(){
+ cards=[];visible=[];hits.clear();read=0;lastRecent=0;hover=-1;
+ $('list').replaceChildren();$('recent').replaceChildren();$('bridge').replaceChildren();
+ for(const k of ['pref','status','qual'])$(k).value='';
+ for(const k of ['spot','cost','progress','filterBox','recent'])$(k).hidden=true;
+ $('csv').disabled=true;txt('total','');txt('unit','件');note();
+ empty('応募条件まで、原文で確認。','会社の得意な仕事を入力すると、全国の公告から\n近い仕事を選び、締切と必要な資格を整理します。');
+}
+function updateCounts(){
+ txt('read',fmt(read));$('progress').value=read;
+ txt('spotN',hits.size);$('spot').hidden=!hits.size;
+}
+function onEvent(type,v){
+ if(type==='error')throw Error(v);
+ if(type==='fetch'){
+  txt('phase','全国の公告を取得中');txt('counterNote',v[0]+' / '+v[1]+' 区間');return;
+ }
+ if(type==='start'){
+  const sig=v.prefs.join(',');
+  if(sig!==signature){points=layout(v.prefs);signature=sig}
+  else for(const pt of points)pt.t=0;
+  day=v.date;txt('date',day.replaceAll('-','/')+' 取得');txt('mapCaption',config.demo?day.replaceAll('-','/')+' 時点':'1点につき公告1件');
+  requestDraw();
+  if(stage==='idle'){
+   txt('phase','全国の公告');txt('read',fmt(points.length));txt('counterNote','47都道府県 · 直近14日間');return;
+  }
+  $('progress').max=Math.max(1,points.length);$('progress').hidden=false;
+  txt('phase','全国の公告を判定中');txt('unit','件を読みました');txt('counterNote','全 '+fmt(points.length)+' 件');updateCounts();
+  empty('仕事の内容を照合中','光った点は、応募条件を確認する前の候補です。');return;
+ }
+ if(type==='read'){
+  const [id,score]=v,p=points[id];p.t=performance.now();read++;
+  if(score>=.25){
+   hits.add(id);
+   if(v[2]){
+    const item=elem('div');
+    item.append(elem('i',null,'dot hit'),elem('b',pref[p.pref]),elem('span',v[2]));
+    $('recent').hidden=false;$('recent').prepend(item);
+    if($('recent').children.length>5)$('recent').lastChild.remove();
+    if(!reduce.matches)item.animate([{opacity:0,transform:'translateX(-12px)'},{opacity:1,transform:'translateX(0)'}],{duration:340});
+   }
+  }
+  if(p.t-lastRecent>170&&!reduce.matches){
+   lastRecent=p.t;
+   txt('counterNote',pref[p.pref]+'　／　全 '+fmt(points.length)+' 件');
+  }
+  updateCounts();requestDraw();return;
+ }
+ if(type==='detail'){
+  stage='detail';hits=new Set(v);requestDraw();updateCounts();
+  txt('phase','原文と応募条件を照合中');txt('counterNote','上位 '+v.length+' 件の詳細を確認中');
+  empty('締切と応募条件を確認中','根拠になる記述を公告の本文と照らし合わせています。');return;
+ }
+ if(type==='skip'){hits.delete(v);updateCounts();requestDraw();return}
+ if(type==='card'){$('recent').hidden=true;cards.push(v);render(v.id);return}
+ if(type==='done'){
+  stage='done';$('recent').hidden=true;txt('phase','照合完了');txt('counterNote',fmt(v.excluded)+' 件を除外（別業種・期限経過・重複など）');
+  $('progress').hidden=true;$('cost').hidden=false;
+  const price=(v.decision/1e7).toFixed(3);
+  txt('cost',(config.demo?'記録時 ':'')+v.seconds+' 秒　／　Decision 2　'+fmt(v.decision)+' トークン（約 $'+price+'）　／　Flash　'+fmt(v.flashInput+v.flashOutput)+' トークン'+(v.overflow?'　／　詳細確認の上限外 '+v.overflow+' 件':''));
+  if(v.failed||v.detailErrors)note('判定できなかった公告 '+v.failed+' 件、詳細を取得できなかった候補 '+v.detailErrors+' 件があります。');
+  if(!cards.length)empty(v.detailErrors?'候補の詳細を確認できませんでした':'条件に合う仕事はありませんでした','業務の書き方や工事の指定を変えてみてください。');
+ }
+}
+// サーバーなしで開いた公開ページでは、保存済みの結果をブラウザだけで再生する。
+const saved={},pause=ms=>new Promise(r=>setTimeout(r,ms));
+async function replay(path,name){
+ if(!config.demos.includes(name))throw Error('見本は例文から選んでください。');
+ const data=saved[name]??=await (await fetch('demo/'+name+'.json')).json();
+ onEvent('start',data.start);if(path==='/list')return;
+ const found=new Map(data.cards.map(c=>[c.id,[c.score,c.original.slice(0,90)]]));
+ for(let i=0;i<data.order.length;i+=15){
+  for(const id of data.order.slice(i,i+15))onEvent('read',[id,...(found.get(id)||[0])]);
+  await pause(46);
+ }
+ onEvent('detail',[...found.keys()]);
+ for(const c of data.cards){await pause(220);onEvent('card',c)}
+ onEvent('done',data.done);
+}
+async function stream(path,body){
+ if(config.still)return replay(path,body.example);
+ const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(!res.ok)throw Error(res.status===409?'別の検索が進行中です。':'入力を確認してください。');
+ const reader=res.body.getReader(),decoder=new TextDecoder();
+ let buffer='';
+ for(;;){
+  const {done,value}=await reader.read();if(done)break;
+  buffer+=decoder.decode(value,{stream:true});
+  const parts=buffer.split('\n\n');buffer=parts.pop();
+  for(const part of parts){
+   const [name,data]=part.split('\n');
+   onEvent(name.slice(7),JSON.parse(data.slice(6)));
+  }
+ }
+ if(path==='/search'&&stage!=='done')throw Error('途中で接続が切れました。');
+}
+async function load(search=false,refresh=false){
+ if(working)return;
+ stage=search?'scan':'idle';reset();setWorking(true);
+ txt('phase',search?'公告を準備中':'全国の公告を取得中');
+ if(search){txt('read','0');txt('unit','件を読みました')}
+ try{
+  await stream(search?'/search':'/list',{company:$('company').value.trim(),example,location:$('location').value,license:$('license').value,construction:$('construction').checked,refresh});
+  if(!config.ready)note('検索にはGemini APIキーが必要です。鍵なしで試すには --demo で起動してください。');
+ }catch(err){note(err.message);txt('phase','処理を中断しました')}
+ finally{setWorking(false)}
+}
+async function saveCSV(){
+ const rows=[['応募条件','判定理由','原文','件名','元の件名','発注者','都道府県','業務','適合理由','締切','種類','締切の原文','資格・等級','予算','予算の原文','地域','注意点','要確認','区分','件名のみ','登録以外の条件','調達ポータル案件番号','URL','取得日']];
+ for(const c of visible)rows.push([statuses[c.status],c.why,c.quote,c.title,c.original,c.org,pref[c.pref],c.work,c.reason,c.deadline,c.kind,c.dateQuote,c.qualification,c.budget,c.budgetQuote,c.area,c.caution,c.warnings.map(k=>({qualification:'資格',budget:'予算',deadline:'締切'})[k]).join('・'),c.score<.5?'可能性あり':'業務が近い',c.titleOnly?'はい':'',c.record||'',c.number?'番号 '+c.number:'',checkedLink(c.url),day]);
+ let blob;
+ if(config.still){
+  const cell=v=>{const s=String(v),t=s.normalize('NFKC').replace(/^[\ufeff \t\r\n]+/,'');return '"'+(/^[=+\-@]/.test(t)?"'"+s:s).replaceAll('"','""')+'"'};
+  blob=new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'});
+ }else{
+  const res=await fetch('csv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows})});
+  if(!res.ok)return note('CSVを作成できませんでした。');blob=await res.blob();
+ }
+ const a=elem('a');a.href=URL.createObjectURL(blob);a.download='公告_'+day+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function choose(key){
+ example=key;$('company').value=config.examples[key];
+ for(const b of document.querySelectorAll('.examples button'))b.setAttribute('aria-pressed',String(b.dataset.key===key));
+ if(!config.demo)$('company').focus();
+}
+async function init(){
+ try{const res=await fetch('config');if(!res.ok)throw 0;config=await res.json()}
+ catch{config=await (await fetch('demo/config.json')).json();config.still=true}
+ for(let i=1;i<pref.length;i++){$('pref').add(new Option(pref[i],i));$('location').add(new Option(pref[i],pref[i]))}
+ for(const [k,s] of Object.entries(statuses))$('status').add(new Option(s,k));
+ for(const b of document.querySelectorAll('.examples button')){
+  b.hidden=config.demo&&!config.demos.includes(b.dataset.key);
+  b.onclick=()=>choose(b.dataset.key);
+ }
+ if(config.demo){
+  document.body.classList.add('demoMode');$('demo').hidden=false;choose('event');
+  txt('privacy','例文を選んで「さがす」を押すと、'+(config.still?'実際に検索した結果':'保存した結果')+'を再生します。');
+  if(config.still)$('own').hidden=false;
+ }else $('refresh').hidden=false;
+ $('company').oninput=()=>document.querySelectorAll('.examples button').forEach(b=>b.setAttribute('aria-pressed','false'));
+ $('form').onsubmit=e=>{e.preventDefault();if(!$('company').value.trim())return note('できる仕事を入力してください。');load(true)};
+ $('construction').onchange=()=>load();$('refresh').onclick=()=>load(false,true);
+ for(const id of ['qual','status','pref','sort'])$(id).oninput=()=>{$('list').scrollTop=0;render()};
+ $('csv').onclick=saveCSV;
+ await load();
+}
+init().catch(()=>note('起動に失敗しました。ページを再読み込みしてください。'));
+</script>
+</html>
