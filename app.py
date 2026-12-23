@@ -95,7 +95,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if not self.allowed():
-            return self.reply({}, status=403)
+            text = f"http://127.0.0.1:{self.server.server_port}/ を開いてください。"
+            return self.reply(text.encode("utf8"), "text/plain; charset=utf-8", 403)
         if self.path == "/":
             return self.reply((ROOT / "index.html").read_bytes(), "text/html; charset=utf-8")
         if self.path == "/config":

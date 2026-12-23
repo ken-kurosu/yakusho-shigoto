@@ -2,6 +2,7 @@ import csv
 import io
 import json
 import os
+import time
 import tempfile
 import unittest
 from datetime import date
@@ -229,6 +230,7 @@ class Transport(unittest.TestCase):
         for link in ("javascript:void(0)", "data:,a", "//example.org", "https://[", "http:///bad"):
             self.assertEqual(search.safe_url(link), "")
         self.assertEqual(search.safe_url(ROW["url"]), ROW["url"])
+        self.assertEqual(search.safe_url("https://example.jphttps://example.jp/a"), "https://example.jp/a")
 
     @patch("gemini.time.sleep")
     @patch("gemini.http.client.HTTPSConnection")
@@ -247,6 +249,27 @@ class Transport(unittest.TestCase):
                 gemini.Gemini(app.get_key()).request("test", {})
             self.assertNotIn(secret, str(e.exception) + out.getvalue())
             self.assertNotIn(secret, conn.return_value.request.call_args.args[1])
+
+    @patch("search.Gemini")
+    def test_outage_stops_early(self, backend):
+        api, calls = backend.return_value, []
+
+        def score(row, company):
+            calls.append(1)
+            time.sleep(.001)
+            if row["n"] >= 100:
+                raise gemini.ApiError(429)
+            return 0
+        api.score.side_effect = score
+        # 読む順番は散らばるので、先に少し成功してから失敗が続く並びにする。
+        order = sorted(range(2000), key=lambda i: (i * 2654435761) % 2**32)
+        rows = [None] * 2000
+        for n, i in enumerate(order):
+            rows[i] = dict(ROW, n=n)
+        with self.assertRaises(gemini.ApiError) as e:
+            search.run("test", rows, PROFILE, DAY, lambda k, v: None)
+        self.assertEqual(e.exception.status, 429)
+        self.assertLess(len(calls), 600)
 
     @patch("search.Gemini")
     def test_priority_and_limit(self, backend):

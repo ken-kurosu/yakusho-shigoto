@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>役所の仕事さがし</title>
 <style>
@@ -92,12 +93,16 @@ progress::-webkit-progress-bar{background:#e8ecee}progress::-webkit-progress-val
 .section{font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px;padding:16px 0 9px;background:#fff}
 .section:before{content:"";width:8px;height:8px;background:var(--accent);border-radius:50%;box-shadow:0 0 0 4px #ff4b151f;margin-left:4px}
 .section.weak:before{background:#fff;border:1px solid var(--red);box-shadow:none}
-article,.fold{padding:17px 0 21px;border-top:1px solid #bfc9cc;overflow-wrap:anywhere}
+article,.fold{padding:15px 0 14px;border-top:1px solid #bfc9cc;overflow-wrap:anywhere}
 article .head{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;margin-bottom:10px;justify-content:space-between;font-size:14px;font-weight:650}
+article .head{margin-bottom:7px}
 .status{background:#eef1f2;padding:4px 9px;border-radius:4px;font-size:13px}
 article h3{margin:4px 0 6px;letter-spacing:.01em}
 article .meta{margin-bottom:10px}
 article p{font-size:14px}
+article .facts{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:7px;font-weight:600}
+.price{color:var(--red)}
+.body{margin-top:9px}.body>summary{color:var(--sub);font-size:13px;cursor:pointer}
 article .why{margin-top:13px;font-weight:600}
 blockquote{font-size:14px;border-left:3px solid #b7c2c7;background:var(--soft);padding:10px 13px;margin:9px 0 13px;white-space:pre-line}
 dl{font-size:14px;display:grid;grid-template-columns:6em 1fr;gap:6px 9px;margin:13px 0}
@@ -364,8 +369,14 @@ function renderCard(c){
  if(c.warnings.length)head.append(elem('span','要確認','warn'));
  if(c.record)head.append(elem('span','登録以外の条件あり','warn'));
  if(c.titleOnly)head.append(elem('span','件名だけで判定','warn'));
- el.append(head,elem('h3',c.title),elem('p',pref[c.pref]+'　／　'+c.org,'meta'),elem('p',c.work));
- el.append(elem('p',c.why,'why'),elem('blockquote',c.quote?'「'+c.quote+'」':'公告の本文に、応募資格の記載が見つかりません。'));
+ el.append(head,elem('h3',c.title),elem('p',(c.org.startsWith(pref[c.pref])?'':pref[c.pref]+'　／　')+c.org,'meta'),elem('p',c.work));
+ const facts=elem('p',null,'facts');
+ if(c.budget!=='公告に記載なし')facts.append(elem('span','予算 '+c.budget,'price'));
+ if(c.deadline)facts.append(elem('span','締切 '+c.deadline.slice(5).replace('-','/')));
+ if(facts.childNodes.length)el.append(facts);
+ // 一覧で流し見できるように、条件と原文は開いて見る。
+ const body=elem('details',null,'body');body.append(elem('summary','応募の条件と原文を見る'));el.append(body);
+ body.append(elem('p',c.why,'why'),elem('blockquote',c.quote?'「'+c.quote+'」':'公告の本文に、応募資格の記載が見つかりません。'));
  const dl=elem('dl');
  for(const [label,value,key] of [
   ['応募資格',c.qualification,'qualification'],['締切',c.deadline?c.deadline.replaceAll('-','/')+'　'+c.kind:c.kind,'deadline'],
@@ -376,22 +387,22 @@ function renderCard(c){
   dd.append(document.createTextNode(value==='公告に記載なし'&&c.warnings.includes(key)?'根拠を確認できません':value));
   dl.append(elem('dt',label),dd);
  }
- el.append(dl);
+ body.append(dl);
  if(c.dateQuote||c.budgetQuote||c.record){
   const more=elem('details');more.append(elem('summary','締切・予算・登録以外の条件の原文を見る'));
   for(const quote of [c.dateQuote,c.budgetQuote,c.record])if(quote)more.append(elem('blockquote',quote));
-  el.append(more);
+  body.append(more);
  }
- el.append(elem('p','元の件名　'+c.original,'original'));
+ body.append(elem('p','元の件名　'+c.original,'original'));
  const url=checkedLink(c.url);
  const portal=url.startsWith('https://www.p-portal.go.jp/')&&c.number;
  if(url){
-  const a=elem('a',portal?'調達ポータルを開く ↗':'公告原文を開く ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';el.append(a);
- }else el.append(elem('small','公告リンクなし'));
+  const a=elem('a',portal?'調達ポータルを開く ↗':'公告原文を開く ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';body.append(a);
+ }else body.append(elem('small','公告リンクなし'));
  if(portal){
   const line=elem('p','案件番号 '+c.number+' を「調達案件番号」に入れて検索します。','original'),b=elem('button','番号をコピー','copy');
   b.type='button';b.onclick=async()=>{try{await navigator.clipboard.writeText(c.number);b.textContent='コピーしました'}catch{b.textContent='選択してコピーしてください'}};
-  line.append(b);el.append(line);
+  line.append(b);body.append(line);
  }
  let wrapper=el;
  if(c.status==='mismatch'){
@@ -403,7 +414,7 @@ function renderCard(c){
 function render(newId){
  const input=$('qual').value.normalize('NFKC').trim().toLowerCase(),filter=$('status').value;
  visible=cards.filter(c=>(!filter||c.status===filter)&&(!$('pref').value||+$('pref').value===c.pref)&&c.qualification.normalize('NFKC').toLowerCase().includes(input));
- const list=$('list'),open=[...list.querySelectorAll('details.fold[open] article')].map(el=>el.dataset.id);
+ const list=$('list'),open=[...list.querySelectorAll('details.fold[open] article')].map(el=>el.dataset.id),read=[...list.querySelectorAll('details.body[open]')].map(el=>el.closest('article').dataset.id);
  list.replaceChildren();
  visible.sort((a,b)=>(a.score<.5)-(b.score<.5)||($('sort').value==='date'?(a.deadline||'9999').localeCompare(b.deadline||'9999'):0)||b.score-a.score);
  for(const weak of [false,true]){
@@ -411,6 +422,7 @@ function render(newId){
   list.append(elem('div',(weak?'可能性あり':'業務が近い')+'　'+group.length+'件','section'+(weak?' weak':'')));
   for(const c of group){
    const card=renderCard(c);if(open.includes(String(c.id)))card.open=true;
+   if(read.includes(String(c.id)))card.querySelector('details.body').open=true;
    list.append(card);if(c.id===newId)fly(c.id,card);
   }
  }

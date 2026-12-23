@@ -39,6 +39,8 @@ def parse_date(text):
 
 
 def safe_url(value):
+    # 取得元に「https://example.jphttps://example.jp/…」と二重になったURLがある。
+    value = re.sub(r"^https?://[^/]*?(?=https?://)", "", value)
     try:
         parsed = urlsplit(value)
         if (parsed.scheme in {"http", "https"} and parsed.hostname and not parsed.username
@@ -243,7 +245,7 @@ def run(key, rows, profile, day, send):
     api = Gemini(key)
     send("start", overview(rows, day))
     candidates = []
-    excluded = failed = read = 0
+    excluded = failed = read = streak = 0
     # Interleave prefectures to keep the whole map active throughout the scan.
     order = sorted(range(len(rows)), key=lambda i: (i * 2654435761) % 2**32)
     with ThreadPoolExecutor(32) as pool:
@@ -257,11 +259,14 @@ def run(key, rows, profile, day, send):
                     if isinstance(error, ApiError) and error.status in (400, 401, 403, 404):
                         raise
                     failed += 1
+                    streak += 1
                     send("failed", idx)
-                    if failed >= 32 and read == 0:
-                        raise ApiError(503)
+                    # 利用枠切れなどが続いたら、再送を重ねて料金と時間を使う前に止める。
+                    if streak >= 32:
+                        raise ApiError(getattr(error, "status", 503))
                     continue
                 read += 1
+                streak = 0
                 if closed(rows[idx]["title"], rows[idx]["body"]) or expired_title(rows[idx]["title"], day):
                     excluded += 1
                     score = 0
@@ -286,26 +291,30 @@ def run(key, rows, profile, day, send):
     shown = []
     with ThreadPoolExecutor(6) as pool:
         details = {pool.submit(check, i): (s, i) for s, i in shortlist}
-        for future in as_completed(details):
-            score, idx = details[future]
-            try:
-                card = future.result()
-            except (ApiError, KeyError, IndexError, TypeError, ValueError, AttributeError):
-                errors += 1
-                send("skip", idx)
-                continue
-            if card is None:
-                excluded += 1
-                send("skip", idx)
-                continue
-            if any(same_notice(card, other) for other in shown):
-                excluded += 1
-                send("skip", idx)
-                continue
-            shown.append(card)
-            kept += 1
-            # 主な業務の一部しか合わないものは「可能性あり」の段に下げる。
-            send("card", dict(card, id=idx, score=min(score, .49) if card["fit"] == "part" else score))
+        try:
+            for future in as_completed(details):
+                score, idx = details[future]
+                try:
+                    card = future.result()
+                except (ApiError, KeyError, IndexError, TypeError, ValueError, AttributeError):
+                    errors += 1
+                    send("skip", idx)
+                    continue
+                if card is None:
+                    excluded += 1
+                    send("skip", idx)
+                    continue
+                if any(same_notice(card, other) for other in shown):
+                    excluded += 1
+                    send("skip", idx)
+                    continue
+                shown.append(card)
+                kept += 1
+                # 主な業務の一部しか合わないものは「可能性あり」の段に下げる。
+                send("card", dict(card, id=idx, score=min(score, .49) if card["fit"] == "part" else score))
+        finally:
+            for future in details:
+                future.cancel()
     send("done", dict(read=read, kept=kept, excluded=excluded, failed=failed, detailErrors=errors,
                       overflow=len(candidates) - len(shortlist), seconds=round(time.monotonic() - start, 1),
                       **api.tokens))
