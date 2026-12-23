@@ -15,8 +15,11 @@ STATUS = {"free": "資格なしでも出せそう", "register": "資格の登録
 REGISTER = re.compile(r"(?:統一資格|参加(?:者|有)?資格|有資格者?|資格者名簿|業者登録|名簿)[^。]{0,120}?"
                       r"(?:格付|登載|登録され|認定を受け|を有する|有すること|有資格者であ|の資格を有)")
 CLOSED = re.compile(r"契約(?:の)?結果|落札(?:者決定|者の公示|結果)|入札(?:の)?(?:中止|取消し?|取り止め|取りやめ)|"
-                    r"(?:資料|仕様書)(?:の)?(?:閲覧|縦覧)(?:のみ|専用)|入札結果|募集終了|契約締結状況")
-DATE = re.compile(r"(?:(?:令和|R)\s*(元|\d{1,2})|((?:19|20)\d\d))\s*[年./-]\s*(\d{1,2})\s*[月./-]\s*(\d{1,2})(?:\s*日|(?!\d))", re.I)
+                    r"(?:資料|仕様書)(?:の)?(?:閲覧|縦覧)(?:のみ|専用)|入札結果|見積合わ?せ結果|募集終了|契約締結状況")
+# 件名からは分からない、契約相手を発表するだけの文書。
+RESULT = re.compile(r"(?:契約の?相手方|落札者)[:は].{1,60}?(?:契約|落札)金額[:は]?金?[\d,]{4,}")
+OPENING = re.compile(r"開\s*札\s*(?:の)?\s*(?:年月日|日\s*時|日|予定日)?[^。\d]{0,12}(?=令\s*和|R\d|20\d\d)")
+DATE = re.compile(r"(?:(?:令\s*和|R)\s*(元|\d{1,2})|((?:19|20)\d\d))\s*[年./-]\s*(\d{1,2})\s*[月./-]\s*(\d{1,2})(?:\s*日|(?!\d))", re.I)
 # 登録とは別に、会社がもともと満たしている必要がある条件。
 MUST = re.compile("実績|経験|受託|受注|許可|免許|認定|認証|事務所|営業所|本店|支店|所在|有資格|資格を有する者|配置|法人")
 ELSEWHERE = re.compile("(?:説明書|公告|仕様書|実施要領|募集要領|添付|別紙|以下のURL|上記URL).{0,24}(?:とおり|通り|参照|確認|による|よる)")
@@ -66,7 +69,14 @@ def find_span(body, text):
 def closed(title, body, evidence=""):
     return bool(CLOSED.search(compact(title)) or
                 CLOSED.search(compact(excerpt(body, evidence))) or
-                CLOSED.match(compact(body[:150])[:50]))
+                CLOSED.match(compact(body[:150])[:50]) or
+                RESULT.search(compact(body[:600])))
+
+
+def opened(body, day):
+    """開札日が全て過ぎている公告は、申込の締切が読めなくても終わっている。"""
+    days = [parse_date(body[m.end():m.end()+24]) for m in OPENING.finditer(body)]
+    return bool(days) and all(d and d < day for d in days)
 
 
 def expired_title(title, day):
@@ -128,7 +138,7 @@ def merge_retry(row, first, second):
 def card_for(api, row, profile, raw, day):
     body = row["body"][:12000]
     # 全文を読むと別の業種だった、という公告はここで外す。
-    if closed(row["title"], body, raw.get("exclude")) or raw.get("fit") == "none":
+    if closed(row["title"], body, raw.get("exclude")) or raw.get("fit") == "none" or opened(body, day):
         return None
     data = {key: normalize(val) for key, val in raw.items() if isinstance(val, str)}
     fields = {"qualification": "資格・等級・参加条件", "budget": "予算・上限額",
@@ -168,9 +178,13 @@ def card_for(api, row, profile, raw, day):
             if scores[field] < .8:
                 warnings.append(field)
 
-    if "deadline" in claims and deadline < day:
+    # 当日締切は、読んだ時点で時刻を過ぎていることが多く、準備も間に合わない。
+    if "deadline" in claims and deadline <= day:
         return None
     if deadline and deadline < day:
+        # 引用は確認できなくても、その日付が本文にあれば終了とみなす。
+        if any(parse_date(m[0]) == deadline for m in DATE.finditer(body)):
+            return None
         data["caution"] = f"受付が終わっている可能性があります（{kind} {data['deadline']}）。" + data.get("caution", "")
     status, why = judge(data, quote, warnings, profile)
     return dict(pref=row["pref"], org=row["org"], original=row["title"], url=safe_url(row["url"]),

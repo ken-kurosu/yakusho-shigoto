@@ -91,7 +91,7 @@ class Evidence(unittest.TestCase):
         return search.card_for(api, dict(ROW, body=source), profile, raw, DAY)
 
     def test_closing_date(self):
-        for number, expired in [(22, True), (23, False), (24, False)]:
+        for number, expired in [(22, True), (23, True), (24, False)]:
             d = f"令和8年12月{number}日"
             s = "参加申込期限 " + d
             raw = dict(deadline=d, kind="参加申込", dateQuote=s)
@@ -100,6 +100,17 @@ class Evidence(unittest.TestCase):
         card = self.make("入札 公開終了日令和9年2月3日",
                          dict(deadline="令和9年2月3日", kind="公開終了日", dateQuote="公開終了日令和9年2月3日"))
         self.assertFalse(card["deadline"])
+
+    def test_finished_notice(self):
+        body = "見積合せ 件名:架空展の印刷 見積書提出者数:2者 契約の相手方:株式会社架空 契約金額:金 2,038,850円"
+        self.assertTrue(search.closed("架空展の印刷", body))
+        self.assertFalse(search.closed("架空展の印刷", "落札者は契約金額の内訳書を提出すること。"))
+        self.assertTrue(search.opened("開札日時 令和 8年 12月 16日 (水)", DAY))
+        self.assertFalse(search.opened("開札日時 令和8年12月16日 開札日 令和9年1月8日", DAY))
+        self.assertFalse(search.opened("開札は後日通知する", DAY))
+        body = "申 請 期 限 令 和 8 年 12 月 9 日 (水)"
+        raw = dict(deadline="令和8年12月9日", kind="申請期限", dateQuote="別の行と混ざった引用")
+        self.assertIsNone(self.make(body, raw))
 
     def test_no_inference(self):
         raw = dict(status="free", quote="登録は不要", qualification="登録不要", budget="10万円",
